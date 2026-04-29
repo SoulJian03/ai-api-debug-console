@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI API Debug Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" data-format="openai">
+      <!-- ============ CONFIG BAR ============ -->
+      <header id="config-bar">
+        <div class="brand">
+          <div class="brand-icon" id="brand-icon">AI</div>
+          <span class="brand-text">API Console</span>
+        </div>
+
+        <div class="format-toggle">
+          <button class="tab-btn active" data-format="openai">OpenAI</button>
+          <button class="tab-btn" data-format="anthropic">Anthropic</button>
+        </div>
+
+        <div class="config-field" style="flex: 2">
+          <label for="endpoint-url">Endpoint</label>
+          <input
+            type="url"
+            id="endpoint-url"
+            placeholder="https://api.openai.com/v1/chat/completions"
+            spellcheck="false"
+          />
+        </div>
+
+        <div class="config-field" style="flex: 1.2">
+          <label for="api-key-input">Key</label>
+          <div class="api-key-wrapper">
+            <input
+              type="password"
+              id="api-key-input"
+              placeholder="sk-..."
+              spellcheck="false"
+            />
+            <button class="key-toggle" id="toggle-key" title="Show/Hide">
+              Show
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ============ MAIN CONTENT ============ -->
+      <main id="main-content">
+        <!-- LEFT: Request -->
+        <section id="request-pane">
+          <div class="pane-title">Request</div>
+
+          <div class="field-group">
+            <label for="model-input">Model</label>
+            <input
+              type="text"
+              id="model-input"
+              list="model-suggestions"
+              placeholder="gpt-4o"
+              spellcheck="false"
+            />
+            <datalist id="model-suggestions">
+              <option value="gpt-4o"></option>
+              <option value="gpt-4o-mini"></option>
+              <option value="gpt-4-turbo"></option>
+              <option value="gpt-3.5-turbo"></option>
+              <option value="o3-mini"></option>
+              <option value="claude-sonnet-4-20250514"></option>
+              <option value="claude-opus-4-20250514"></option>
+              <option value="claude-3-5-sonnet-20241022"></option>
+              <option value="claude-3-5-haiku-20241022"></option>
+            </datalist>
+          </div>
+
+          <div class="field-group">
+            <label for="system-prompt">System Prompt</label>
+            <textarea
+              id="system-prompt"
+              placeholder="You are a helpful assistant..."
+              spellcheck="false"
+            ></textarea>
+          </div>
+
+          <div class="field-group">
+            <label for="user-message">Message</label>
+            <textarea
+              id="user-message"
+              placeholder="Type your message..."
+              spellcheck="false"
+            ></textarea>
+          </div>
+
+          <div class="params-grid">
+            <div class="field-group">
+              <label for="temperature-slider"
+                >Temperature
+                <span class="slider-value" id="temperature-value">0.70</span></label
+              >
+              <input
+                type="range"
+                id="temperature-slider"
+                min="0"
+                max="2"
+                step="0.05"
+                value="0.7"
+              />
+            </div>
+            <div class="field-group">
+              <label for="max-tokens-input">Max Tokens</label>
+              <input
+                type="number"
+                id="max-tokens-input"
+                min="1"
+                max="131072"
+                value="1024"
+              />
+            </div>
+            <div class="field-group">
+              <label for="top-p-slider"
+                >Top-P
+                <span class="slider-value" id="top-p-value">1.00</span></label
+              >
+              <input
+                type="range"
+                id="top-p-slider"
+                min="0"
+                max="1"
+                step="0.05"
+                value="1"
+              />
+            </div>
+            <div class="field-group">
+              <label for="stop-sequences-input">Stop Sequences</label>
+              <input
+                type="text"
+                id="stop-sequences-input"
+                placeholder="comma, separated"
+                spellcheck="false"
+              />
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button class="btn-send" id="send-btn">Send</button>
+            <button class="btn-clear" id="clear-btn">Clear</button>
+            <div class="sending-indicator" id="sending-indicator">
+              <span class="pulse-dot"></span>
+              <span class="pulse-dot"></span>
+              <span class="pulse-dot"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Divider -->
+        <div id="pane-divider"></div>
+
+        <!-- RIGHT: Response -->
+        <section id="response-pane">
+          <div class="response-tabs">
+            <button class="resp-tab active" data-view="formatted">Formatted</button>
+            <button class="resp-tab" data-view="raw">Raw JSON</button>
+          </div>
+
+          <div class="response-body">
+            <!-- Formatted view -->
+            <div id="response-formatted" class="resp-view active">
+              <div class="response-content placeholder" id="response-content">
+                Send a request to see the response here.
+              </div>
+              <div class="response-meta" id="response-meta"></div>
+            </div>
+
+            <!-- Raw JSON view -->
+            <div id="response-raw" class="resp-view response-raw">
+              <pre class="response-json" id="response-json">No response yet.</pre>
+              <div class="raw-actions">
+                <button class="btn-raw" id="copy-btn">Copy JSON</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ HISTORY PANEL ============ -->
+      <footer id="history-panel">
+        <div class="history-header">
+          <h3>History (<span id="history-count">0</span>)</h3>
+          <button class="history-toggle" id="history-toggle">Show</button>
+          <button class="history-clear" id="history-clear">Clear all</button>
+        </div>
+        <div class="history-strip" id="history-strip">
+          <span class="history-empty">No requests yet.</span>
+        </div>
+      </footer>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

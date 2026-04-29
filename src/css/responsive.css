@@ -1,0 +1,37 @@
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 900px) {
+  #config-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  #config-bar .config-field {
+    min-width: 100px;
+  }
+  #main-content {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  #pane-divider {
+    width: 100%;
+    height: 1px;
+    cursor: row-resize;
+  }
+  .params-grid {
+    grid-template-columns: 1fr;
+  }
+  #response-pane {
+    min-height: 300px;
+  }
+}
+
+@media (max-width: 600px) {
+  #config-bar .brand-text {
+    display: none;
+  }
+  .history-card {
+    width: 160px;
+  }
+}

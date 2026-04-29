@@ -1,0 +1,193 @@
+/* ============================================================
+   HISTORY PANEL
+   ============================================================ */
+#history-panel {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  max-height: 100px;
+  transition: max-height 0.3s;
+  overflow: hidden;
+}
+
+#history-panel.expanded {
+  max-height: 200px;
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.history-header h3 {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.history-header h3 span {
+  color: var(--accent-text);
+}
+
+.history-toggle {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color var(--transition);
+}
+
+.history-toggle:hover {
+  color: var(--text-primary);
+}
+
+.history-clear {
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color var(--transition);
+  padding: 2px 6px;
+}
+
+.history-clear:hover {
+  color: var(--error);
+}
+
+.history-strip {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.history-strip::-webkit-scrollbar {
+  height: 4px;
+}
+
+.history-strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.history-strip::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.history-empty {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+  padding: 8px 0;
+  white-space: nowrap;
+}
+
+.history-card {
+  flex-shrink: 0;
+  width: 200px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+}
+
+.history-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.history-card .h-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.history-card .h-format {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  line-height: 1.4;
+}
+
+.history-card .h-format.openai {
+  background: rgba(16, 163, 127, 0.15);
+  color: #10a37f;
+}
+
+.history-card .h-format.anthropic {
+  background: rgba(212, 165, 116, 0.15);
+  color: #d4a574;
+}
+
+.history-card .h-model {
+  font-size: var(--font-size-xs);
+  font-family: var(--font-code);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-card .h-preview {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-card .h-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-code);
+}
+
+.history-card .h-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: all var(--transition);
+}
+
+.history-card:hover .h-delete {
+  opacity: 1;
+}
+
+.history-card .h-delete:hover {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--error);
+}

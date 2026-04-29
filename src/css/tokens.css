@@ -1,0 +1,38 @@
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --bg-base: #0a0a0b;
+  --bg-surface: #141416;
+  --bg-elevated: #1c1c1f;
+  --bg-hover: #242428;
+  --bg-inset: #0e0e10;
+  --border: #2a2a2e;
+  --border-focus: #3a3a40;
+  --text-primary: #e4e4e7;
+  --text-secondary: #a1a1aa;
+  --text-muted: #52525b;
+  --error: #ef4444;
+  --error-bg: rgba(239, 68, 68, 0.08);
+  --success: #22c55e;
+  --accent: #10a37f;
+  --accent-glow: rgba(16, 163, 127, 0.15);
+  --accent-dim: #0d8c6d;
+  --accent-text: #10a37f;
+  --font-ui: 'DM Sans', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', 'Fira Code', monospace;
+  --font-size-xs: 0.6875rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-base: 0.875rem;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --transition: 150ms ease;
+}
+
+#app[data-format='anthropic'] {
+  --accent: #d4a574;
+  --accent-glow: rgba(212, 165, 116, 0.15);
+  --accent-dim: #b8864e;
+  --accent-text: #d4a574;
+}

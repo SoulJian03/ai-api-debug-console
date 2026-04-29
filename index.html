@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI API Debug Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --bg-base:        #0a0a0b;
+  --bg-surface:     #141416;
+  --bg-elevated:    #1c1c1f;
+  --bg-hover:       #242428;
+  --bg-inset:       #0e0e10;
+  --border:         #2a2a2e;
+  --border-focus:   #3a3a40;
+  --text-primary:   #e4e4e7;
+  --text-secondary: #a1a1aa;
+  --text-muted:     #52525b;
+  --error:          #ef4444;
+  --error-bg:       rgba(239,68,68,.08);
+  --success:        #22c55e;
+  --accent:         #10a37f;
+  --accent-glow:    rgba(16,163,127,.15);
+  --accent-dim:     #0d8c6d;
+  --accent-text:    #10a37f;
+  --font-ui:        'DM Sans', system-ui, sans-serif;
+  --font-code:      'JetBrains Mono', 'Fira Code', monospace;
+  --font-size-xs:   .6875rem;
+  --font-size-sm:   .8125rem;
+  --font-size-base: .875rem;
+  --radius-sm:      4px;
+  --radius-md:      8px;
+  --radius-lg:      12px;
+  --transition:     150ms ease;
+}
+
+#app[data-format="anthropic"] {
+  --accent:         #d4a574;
+  --accent-glow:    rgba(212,165,116,.15);
+  --accent-dim:     #b8864e;
+  --accent-text:    #d4a574;
+}
+
+/* ============================================================
+   RESET
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--font-ui);
+  font-size:var(--font-size-base);
+  color:var(--text-primary);
+  background:var(--bg-base);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+input,textarea,select,button{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+#app{
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  height:100vh;
+  overflow:hidden;
+}
+
+/* ============================================================
+   CONFIG BAR
+   ============================================================ */
+#config-bar{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:8px 16px;
+  background:var(--bg-surface);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+#config-bar .brand{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-right:4px;
+}
+#config-bar .brand-icon{
+  width:22px;height:22px;
+  border-radius:var(--radius-sm);
+  background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:600;color:#fff;
+  transition:background var(--transition);
+}
+#config-bar .brand-text{
+  font-size:var(--font-size-sm);
+  font-weight:600;
+  color:var(--text-secondary);
+  white-space:nowrap;
+}
+
+/* Format toggle (tab style) */
+.format-toggle{
+  display:flex;
+  flex-shrink:0;
+}
+.format-toggle .tab-btn{
+  padding:5px 14px;
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text-muted);
+  cursor:pointer;
+  font-size:var(--font-size-xs);
+  font-weight:500;
+  letter-spacing:.02em;
+  text-transform:uppercase;
+  transition:all var(--transition);
+}
+.format-toggle .tab-btn:first-child{border-radius:var(--radius-sm) 0 0 var(--radius-sm)}
+.format-toggle .tab-btn:last-child{border-radius:0 var(--radius-sm) var(--radius-sm) 0;border-left:none}
+.format-toggle .tab-btn.active{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+  box-shadow:0 0 14px var(--accent-glow);
+}
+
+/* Config inputs */
+.config-field{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:1;
+  min-width:0;
+}
+.config-field label{
+  font-size:var(--font-size-xs);
+  color:var(--text-muted);
+  white-space:nowrap;
+  font-weight:500;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.config-field input{
+  flex:1;
+  min-width:60px;
+  background:var(--bg-inset);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:5px 8px;
+  font-size:var(--font-size-sm);
+  color:var(--text-primary);
+  transition:border-color var(--transition);
+}
+.config-field input:focus{outline:none;border-color:var(--accent)}
+.config-field input::placeholder{color:var(--text-muted)}
+
+.api-key-wrapper{
+  display:flex;
+  align-items:center;
+  gap:0;
+  flex:1;
+  min-width:80px;
+}
+.api-key-wrapper input{
+  flex:1;
+  min-width:60px;
+  background:var(--bg-inset);
+  border:1px solid var(--border);
+  border-right:none;
+  border-radius:var(--radius-sm) 0 0 var(--radius-sm);
+  padding:5px 8px;
+  font-size:var(--font-size-sm);
+  color:var(--text-primary);
+  font-family:var(--font-code);
+  transition:border-color var(--transition);
+}
+.api-key-wrapper input:focus{outline:none;border-color:var(--accent)}
+.api-key-wrapper input::placeholder{color:var(--text-muted)}
+.api-key-wrapper .key-toggle{
+  background:var(--bg-inset);
+  border:1px solid var(--border);
+  border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+  padding:5px 8px;
+  cursor:pointer;
+  color:var(--text-muted);
+  font-size:12px;
+  transition:color var(--transition), border-color var(--transition);
+}
+.api-key-wrapper .key-toggle:hover{color:var(--text-primary);border-color:var(--accent)}
+
+/* ============================================================
+   MAIN CONTENT (dual pane)
+   ============================================================ */
+#main-content{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  overflow:hidden;
+  min-height:0;
+}
+
+/* Pane divider */
+#pane-divider{
+  width:1px;
+  background:var(--border);
+  cursor:col-resize;
+  position:relative;
+  z-index:1;
+  transition:background var(--transition);
+}
+#pane-divider:hover{background:var(--accent)}
+
+/* ============================================================
+   REQUEST PANE
+   ============================================================ */
+#request-pane{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  padding:16px;
+  overflow-y:auto;
+}
+.pane-title{
+  font-size:var(--font-size-xs);
+  font-weight:600;
+  color:var(--text-muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.pane-title::before{
+  content:'';
+  display:inline-block;
+  width:2px;
+  height:12px;
+  background:var(--accent);
+  border-radius:1px;
+  transition:background var(--transition);
+}
+
+.field-group{display:flex;flex-direction:column;gap:6px}
+.field-group label{
+  font-size:var(--font-size-xs);
+  font-weight:500;
+  color:var(--text-secondary);
+}
+.field-group textarea,.field-group input[type="text"],.field-group select{
+  background:var(--bg-inset);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:8px 10px;
+  font-size:var(--font-size-sm);
+  color:var(--text-primary);
+  resize:vertical;
+  transition:border-color var(--transition);
+}
+.field-group textarea:focus,.field-group input:focus,.field-group select:focus{
+  outline:none;
+  border-color:var(--accent);
+}
+.field-group textarea::placeholder{color:var(--text-muted)}
+.field-group textarea{font-family:var(--font-code);min-height:44px}
+#system-prompt{min-height:56px}
+#user-message{min-height:80px;resize:vertical}
+
+.params-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.slider-group{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.slider-group input[type="range"]{
+  -webkit-appearance:none;
+  appearance:none;
+  flex:1;
+  height:4px;
+  background:var(--border);
+  border-radius:2px;
+  border:none;
+  outline:none;
+}
+.slider-group input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:14px;height:14px;
+  border-radius:50%;
+  background:var(--accent);
+  cursor:pointer;
+  border:2px solid var(--bg-surface);
+  box-shadow:0 0 0 1px var(--accent);
+  transition:box-shadow var(--transition);
+}
+.slider-group input[type="range"]::-webkit-slider-thumb:hover{
+  box-shadow:0 0 0 3px var(--accent-glow),0 0 0 1px var(--accent);
+}
+.slider-group input[type="range"]::-moz-range-thumb{
+  width:14px;height:14px;
+  border-radius:50%;
+  background:var(--accent);
+  cursor:pointer;
+  border:2px solid var(--bg-surface);
+}
+.slider-value{
+  min-width:36px;
+  text-align:right;
+  font-size:var(--font-size-sm);
+  font-family:var(--font-code);
+  color:var(--text-secondary);
+}
+.field-group input[type="number"]{
+  background:var(--bg-inset);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:6px 8px;
+  font-size:var(--font-size-sm);
+  color:var(--text-primary);
+  font-family:var(--font-code);
+  width:100%;
+  transition:border-color var(--transition);
+}
+.field-group input[type="number"]:focus{outline:none;border-color:var(--accent)}
+
+/* ============================================================
+   ACTION BUTTONS
+   ============================================================ */
+.action-bar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:4px;
+}
+.btn-send{
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  padding:8px 28px;
+  border-radius:var(--radius-md);
+  cursor:pointer;
+  font-weight:600;
+  font-size:var(--font-size-sm);
+  transition:all var(--transition);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.btn-send:hover{
+  filter:brightness(1.12);
+  box-shadow:0 0 20px var(--accent-glow);
+}
+.btn-send:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+  box-shadow:none;
+  filter:none;
+}
+.btn-clear{
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text-muted);
+  padding:8px 16px;
+  border-radius:var(--radius-md);
+  cursor:pointer;
+  font-size:var(--font-size-sm);
+  transition:all var(--transition);
+}
+.btn-clear:hover{
+  color:var(--text-primary);
+  border-color:var(--text-muted);
+}
+
+/* Sending indicator */
+.sending-indicator{
+  display:flex;
+  gap:4px;
+  align-items:center;
+  opacity:0;
+  transition:opacity .2s;
+}
+.sending-indicator.active{opacity:1}
+.pulse-dot{
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--accent);
+  animation:pulse 1.2s ease-in-out infinite;
+}
+.pulse-dot:nth-child(2){animation-delay:.2s}
+.pulse-dot:nth-child(3){animation-delay:.4s}
+@keyframes pulse{
+  0%,100%{opacity:.3;transform:scale(.8)}
+  50%{opacity:1;transform:scale(1.2)}
+}
+
+/* ============================================================
+   RESPONSE PANE
+   ============================================================ */
+#response-pane{
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  position:relative;
+}
+#response-pane::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .4s;
+}
+#response-pane.has-response::before{
+  opacity:1;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 40px var(--accent-glow);
+}
+#response-pane.has-error::before{
+  opacity:1;
+  box-shadow:inset 0 0 0 1px rgba(239,68,68,.3), 0 0 40px rgba(239,68,68,.08);
+}
+
+.response-tabs{
+  display:flex;
+  padding:12px 16px 0;
+  gap:0;
+}
+.response-tabs .resp-tab{
+  background:transparent;
+  border:none;
+  border-bottom:2px solid transparent;
+  color:var(--text-muted);
+  padding:6px 16px;
+  cursor:pointer;
+  font-size:var(--font-size-xs);
+  font-weight:500;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  transition:all var(--transition);
+}
+.response-tabs .resp-tab.active{
+  color:var(--accent-text);
+  border-bottom-color:var(--accent);
+}
+.response-tabs .resp-tab:hover{color:var(--text-secondary)}
+
+.response-body{
+  flex:1;
+  overflow-y:auto;
+  padding:12px 16px 16px;
+}
+
+/* Formatted response */
+.response-content{
+  font-family:var(--font-code);
+  font-size:var(--font-size-sm);
+  line-height:1.6;
+  white-space:pre-wrap;
+  word-wrap:break-word;
+  color:var(--text-primary);
+  min-height:40px;
+  animation:fadeIn .3s ease-out;
+}
+.response-content.placeholder{
+  color:var(--text-muted);
+  font-family:var(--font-ui);
+  font-style:italic;
+}
+.response-content.error-text{
+  color:var(--error);
+  font-family:var(--font-ui);
+  font-style:normal;
+}
+
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* Response meta bar */
+.response-meta{
+  display:none;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-top:12px;
+  padding:8px 12px;
+  background:var(--bg-elevated);
+  border-radius:var(--radius-sm);
+  border:1px solid var(--border);
+}
+.response-meta.visible{display:flex}
+.meta-item{
+  font-size:var(--font-size-xs);
+  color:var(--text-secondary);
+  font-family:var(--font-code);
+  white-space:nowrap;
+}
+.meta-item .label{color:var(--text-muted);font-family:var(--font-ui)}
+.meta-item .accent{color:var(--accent-text)}
+
+/* Raw JSON */
+.resp-view{display:block}
+.resp-view.active{display:block}
+.response-raw{display:none}
+.response-raw.active{display:block}
+#response-formatted:not(.active){display:none}
+.response-json{
+  font-family:var(--font-code);
+  font-size:var(--font-size-xs);
+  line-height:1.5;
+  white-space:pre-wrap;
+  word-wrap:break-word;
+  color:var(--text-secondary);
+  max-height:calc(100vh - 300px);
+  overflow-y:auto;
+}
+.raw-actions{
+  display:flex;
+  gap:8px;
+  margin-top:10px;
+}
+.btn-raw{
+  background:var(--bg-elevated);
+  border:1px solid var(--border);
+  color:var(--text-secondary);
+  padding:6px 14px;
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  font-size:var(--font-size-xs);
+  transition:all var(--transition);
+}
+.btn-raw:hover{color:var(--text-primary);border-color:var(--text-muted)}
+.btn-raw.copied{color:var(--success);border-color:var(--success)}
+
+/* ============================================================
+   HISTORY PANEL
+   ============================================================ */
+#history-panel{
+  background:var(--bg-surface);
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+  max-height:100px;
+  transition:max-height .3s;
+  overflow:hidden;
+}
+#history-panel.expanded{max-height:200px}
+.history-header{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 16px;
+  cursor:pointer;
+  user-select:none;
+}
+.history-header h3{
+  font-size:var(--font-size-xs);
+  font-weight:600;
+  color:var(--text-muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.history-header h3 span{color:var(--accent-text)}
+.history-toggle{
+  font-size:var(--font-size-xs);
+  color:var(--text-muted);
+  background:none;
+  border:none;
+  cursor:pointer;
+  transition:color var(--transition);
+}
+.history-toggle:hover{color:var(--text-primary)}
+.history-clear{
+  margin-left:auto;
+  font-size:var(--font-size-xs);
+  color:var(--text-muted);
+  background:none;
+  border:none;
+  cursor:pointer;
+  transition:color var(--transition);
+  padding:2px 6px;
+}
+.history-clear:hover{color:var(--error)}
+
+.history-strip{
+  display:flex;
+  gap:8px;
+  padding:0 16px 10px;
+  overflow-x:auto;
+  scrollbar-width:thin;
+  scrollbar-color:var(--border) transparent;
+}
+.history-strip::-webkit-scrollbar{height:4px}
+.history-strip::-webkit-scrollbar-track{background:transparent}
+.history-strip::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.history-empty{
+  color:var(--text-muted);
+  font-size:var(--font-size-sm);
+  font-style:italic;
+  padding:8px 0;
+  white-space:nowrap;
+}
+
+.history-card{
+  flex-shrink:0;
+  width:200px;
+  background:var(--bg-elevated);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:8px 10px;
+  cursor:pointer;
+  transition:all var(--transition);
+  position:relative;
+}
+.history-card:hover{
+  border-color:var(--accent);
+  background:var(--bg-hover);
+}
+.history-card .h-top{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-bottom:4px;
+}
+.history-card .h-format{
+  font-size:9px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  padding:1px 5px;
+  border-radius:3px;
+  line-height:1.4;
+}
+.history-card .h-format.openai{background:rgba(16,163,127,.15);color:#10a37f}
+.history-card .h-format.anthropic{background:rgba(212,165,116,.15);color:#d4a574}
+.history-card .h-model{
+  font-size:var(--font-size-xs);
+  font-family:var(--font-code);
+  color:var(--text-secondary);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.history-card .h-preview{
+  font-size:var(--font-size-xs);
+  color:var(--text-muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.history-card .h-meta{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:4px;
+  font-size:10px;
+  color:var(--text-muted);
+  font-family:var(--font-code);
+}
+.history-card .h-delete{
+  position:absolute;
+  top:4px;right:4px;
+  width:18px;height:18px;
+  border-radius:50%;
+  border:none;
+  background:transparent;
+  color:var(--text-muted);
+  cursor:pointer;
+  font-size:12px;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;
+  transition:all var(--transition);
+}
+.history-card:hover .h-delete{opacity:1}
+.history-card .h-delete:hover{background:rgba(239,68,68,.15);color:var(--error)}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+#toast-container{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  z-index:1000;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.toast{
+  background:var(--bg-elevated);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:8px 16px;
+  font-size:var(--font-size-sm);
+  color:var(--text-primary);
+  animation:toastIn .25s ease-out;
+  box-shadow:0 4px 20px rgba(0,0,0,.4);
+}
+@keyframes toastIn{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ============================================================
+   TOOLTIP FOR SEND VALIDATION
+   ============================================================ */
+.field-error{
+  border-color:var(--error)!important;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media(max-width:900px){
+  #config-bar{
+    flex-wrap:wrap;
+    gap:8px;
+    padding:8px 12px;
+  }
+  #config-bar .config-field{min-width:100px}
+  #main-content{
+    grid-template-columns:1fr;
+    grid-template-rows:auto 1fr;
+  }
+  #pane-divider{
+    width:100%;
+    height:1px;
+    cursor:row-resize;
+  }
+  .params-grid{grid-template-columns:1fr}
+  #response-pane{min-height:300px}
+}
+
+@media(max-width:600px){
+  #config-bar .brand-text{display:none}
+  .history-card{width:160px}
+}
+</style>
+</head>
+<body>
+
+<div id="app" data-format="openai">
+
+  <!-- ============ CONFIG BAR ============ -->
+  <header id="config-bar">
+    <div class="brand">
+      <div class="brand-icon" id="brand-icon">AI</div>
+      <span class="brand-text">API Console</span>
+    </div>
+
+    <div class="format-toggle">
+      <button class="tab-btn active" data-format="openai">OpenAI</button>
+      <button class="tab-btn" data-format="anthropic">Anthropic</button>
+    </div>
+
+    <div class="config-field" style="flex:2">
+      <label for="endpoint-url">Endpoint</label>
+      <input type="url" id="endpoint-url" placeholder="https://api.openai.com/v1/chat/completions" spellcheck="false">
+    </div>
+
+    <div class="config-field" style="flex:1.2">
+      <label for="api-key-input">Key</label>
+      <div class="api-key-wrapper">
+        <input type="password" id="api-key-input" placeholder="sk-..." spellcheck="false">
+        <button class="key-toggle" id="toggle-key" title="Show/Hide">Show</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ MAIN CONTENT ============ -->
+  <main id="main-content">
+    <!-- LEFT: Request -->
+    <section id="request-pane">
+      <div class="pane-title">Request</div>
+
+      <div class="field-group">
+        <label for="model-input">Model</label>
+        <input type="text" id="model-input" list="model-suggestions" placeholder="gpt-4o" spellcheck="false">
+        <datalist id="model-suggestions">
+          <option value="gpt-4o">
+          <option value="gpt-4o-mini">
+          <option value="gpt-4-turbo">
+          <option value="gpt-3.5-turbo">
+          <option value="o3-mini">
+          <option value="claude-sonnet-4-20250514">
+          <option value="claude-opus-4-20250514">
+          <option value="claude-3-5-sonnet-20241022">
+          <option value="claude-3-5-haiku-20241022">
+        </datalist>
+      </div>
+
+      <div class="field-group">
+        <label for="system-prompt">System Prompt</label>
+        <textarea id="system-prompt" placeholder="You are a helpful assistant..." spellcheck="false"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label for="user-message">Message</label>
+        <textarea id="user-message" placeholder="Type your message..." spellcheck="false"></textarea>
+      </div>
+
+      <div class="params-grid">
+        <div class="field-group">
+          <label for="temperature-slider">Temperature <span class="slider-value" id="temperature-value">0.70</span></label>
+          <input type="range" id="temperature-slider" min="0" max="2" step="0.05" value="0.7">
+        </div>
+        <div class="field-group">
+          <label for="max-tokens-input">Max Tokens</label>
+          <input type="number" id="max-tokens-input" min="1" max="131072" value="1024">
+        </div>
+        <div class="field-group">
+          <label for="top-p-slider">Top-P <span class="slider-value" id="top-p-value">1.00</span></label>
+          <input type="range" id="top-p-slider" min="0" max="1" step="0.05" value="1">
+        </div>
+        <div class="field-group">
+          <label for="stop-sequences-input">Stop Sequences</label>
+          <input type="text" id="stop-sequences-input" placeholder="comma, separated" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button class="btn-send" id="send-btn">Send</button>
+        <button class="btn-clear" id="clear-btn">Clear</button>
+        <div class="sending-indicator" id="sending-indicator">
+          <span class="pulse-dot"></span>
+          <span class="pulse-dot"></span>
+          <span class="pulse-dot"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Divider -->
+    <div id="pane-divider"></div>
+
+    <!-- RIGHT: Response -->
+    <section id="response-pane">
+      <div class="response-tabs">
+        <button class="resp-tab active" data-view="formatted">Formatted</button>
+        <button class="resp-tab" data-view="raw">Raw JSON</button>
+      </div>
+
+      <div class="response-body">
+        <!-- Formatted view -->
+        <div id="response-formatted" class="resp-view active">
+          <div class="response-content placeholder" id="response-content">Send a request to see the response here.</div>
+          <div class="response-meta" id="response-meta"></div>
+        </div>
+
+        <!-- Raw JSON view -->
+        <div id="response-raw" class="resp-view response-raw">
+          <pre class="response-json" id="response-json">No response yet.</pre>
+          <div class="raw-actions">
+            <button class="btn-raw" id="copy-btn">Copy JSON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ HISTORY PANEL ============ -->
+  <footer id="history-panel">
+    <div class="history-header">
+      <h3>History (<span id="history-count">0</span>)</h3>
+      <button class="history-toggle" id="history-toggle">Show</button>
+      <button class="history-clear" id="history-clear">Clear all</button>
+    </div>
+    <div class="history-strip" id="history-strip">
+      <span class="history-empty">No requests yet.</span>
+    </div>
+  </footer>
+
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+const STORAGE_KEYS = {
+  PREFIX: 'aiDebug.',
+  get KEY() { return this.PREFIX + 'state'; },
+  get HISTORY() { return this.PREFIX + 'history'; },
+};
+
+const state = {
+  format:       'openai',
+  endpoint:     '',
+  apiKey:       '',
+  model:        '',
+  systemPrompt: '',
+  userMessage:  '',
+  temperature:  0.7,
+  maxTokens:    1024,
+  topP:         1.0,
+  stopSequences:'',
+
+  isSending:     false,
+  responseData:  null,
+};
+
+/* Model suggestions per format */
+const MODEL_SUGGESTIONS = {
+  openai: [
+    'gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-4', 'gpt-3.5-turbo',
+    'o3-mini', 'o4-mini',
+  ],
+  anthropic: [
+    'claude-sonnet-4-20250514', 'claude-sonnet-4',
+    'claude-opus-4-20250514', 'claude-opus-4',
+    'claude-3-5-sonnet-20241022', 'claude-3-5-haiku-20241022',
+    'claude-3-haiku',
+  ],
+};
+
+/* ============================================================
+   PERSISTENCE
+   ============================================================ */
+function persistState() {
+  try {
+    const keep = {
+      format: state.format, endpoint: state.endpoint, apiKey: state.apiKey,
+      model: state.model, temperature: state.temperature,
+      maxTokens: state.maxTokens, topP: state.topP, stopSequences: state.stopSequences,
+    };
+    localStorage.setItem(STORAGE_KEYS.KEY, JSON.stringify(keep));
+  } catch {}
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.KEY));
+    if (saved) Object.assign(state, saved);
+  } catch {}
+}
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY)) || []; }
+  catch { return []; }
+}
+
+function saveHistory(history) {
+  try { localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history)); }
+  catch {
+    // quota exceeded — trim and retry
+    try {
+      if (history.length > 25) {
+        history.length = 25;
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
+      }
+    } catch {}
+  }
+}
+
+/* ============================================================
+   DOM REFS
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const dom = {
+  app:            $('app'),
+  formatBtns:     () => document.querySelectorAll('.format-toggle .tab-btn'),
+  endpoint:       $('endpoint-url'),
+  apiKey:         $('api-key-input'),
+  keyToggle:      $('toggle-key'),
+  model:          $('model-input'),
+  modelList:      $('model-suggestions'),
+  systemPrompt:   $('system-prompt'),
+  userMessage:    $('user-message'),
+  temperature:    $('temperature-slider'),
+  tempVal:        $('temperature-value'),
+  maxTokens:      $('max-tokens-input'),
+  topP:           $('top-p-slider'),
+  topPVal:        $('top-p-value'),
+  stopSequences:  $('stop-sequences-input'),
+  sendBtn:        $('send-btn'),
+  clearBtn:       $('clear-btn'),
+  indicator:      $('sending-indicator'),
+  responsePane:   $('response-pane'),
+  responseContent:$('response-content'),
+  responseMeta:   $('response-meta'),
+  responseJSON:   $('response-json'),
+  copyBtn:        $('copy-btn'),
+  respTabs:       () => document.querySelectorAll('.resp-tab'),
+  historyStrip:   $('history-strip'),
+  historyCount:   $('history-count'),
+  historyToggle:  $('history-toggle'),
+  historyClear:   $('history-clear'),
+  historyPanel:   $('history-panel'),
+  toastContainer: $('toast-container'),
+  brandIcon:      $('brand-icon'),
+};
+
+/* ============================================================
+   FORMAT-SPECIFIC BUILDERS & PARSERS
+   ============================================================ */
+function buildRequest(state) {
+  const base = {
+    model: state.model,
+    temperature: state.temperature,
+    max_tokens: state.maxTokens,
+    top_p: state.topP,
+  };
+
+  if (state.format === 'openai') {
+    const messages = [];
+    if (state.systemPrompt) messages.push({ role: 'system', content: state.systemPrompt });
+    messages.push({ role: 'user', content: state.userMessage });
+    return {
+      url: state.endpoint,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${state.apiKey}`,
+      },
+      body: { ...base, messages },
+    };
+  }
+
+  // Anthropic format
+  const body = { ...base, messages: [{ role: 'user', content: state.userMessage }] };
+  if (state.systemPrompt) body.system = state.systemPrompt;
+  if (state.stopSequences) body.stop_sequences = parseStopSeq(state.stopSequences);
+  return {
+    url: state.endpoint,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': state.apiKey,
+      'anthropic-version': '2023-06-01',
+    },
+    body,
+  };
+}
+
+function parseResponse(format, raw, latency) {
+  if (format === 'openai') {
+    const choice = raw.choices?.[0];
+    return {
+      content:    choice?.message?.content || '',
+      model:      raw.model || '?',
+      usageIn:    raw.usage?.prompt_tokens ?? 0,
+      usageOut:   raw.usage?.completion_tokens ?? 0,
+      usageTotal: raw.usage?.total_tokens ?? 0,
+      finish:     choice?.finish_reason || '',
+      latency,
+      error:      false,
+      raw,
+    };
+  }
+  // Anthropic
+  const textBlock = raw.content?.find(c => c.type === 'text');
+  return {
+    content:    textBlock?.text || '',
+    model:      raw.model || '?',
+    usageIn:    raw.usage?.input_tokens ?? 0,
+    usageOut:   raw.usage?.output_tokens ?? 0,
+    usageTotal: (raw.usage?.input_tokens ?? 0) + (raw.usage?.output_tokens ?? 0),
+    finish:     raw.stop_reason || '',
+    latency,
+    error:      false,
+    raw,
+  };
+}
+
+/* ============================================================
+   API CALL
+   ============================================================ */
+let abortController = null;
+
+async function sendRequest() {
+  // Validate
+  const missing = [];
+  if (!state.endpoint)        missing.push('endpoint URL');
+  if (!state.apiKey)          missing.push('API key');
+  if (!state.model)           missing.push('model');
+  if (!state.userMessage.trim()) missing.push('message');
+
+  if (missing.length) {
+    state.responseData = {
+      error: true, content: 'Missing required fields: ' + missing.join(', '), raw: null,
+    };
+    renderResponse();
+    return;
+  }
+
+  // Abort any previous in-flight request
+  if (abortController) abortController.abort();
+
+  abortController = new AbortController();
+  state.isSending = true;
+  state.responseData = null;
+  renderSendingUI();
+
+  const start = performance.now();
+  try {
+    const req = buildRequest(state);
+    const headers = { ...req.headers };
+    // Don't send Content-Type for Anthropic (fetch sets it)
+    const resp = await fetch(req.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(req.body),
+      signal: abortController.signal,
+    });
+    const elapsed = performance.now() - start;
+    const raw = await resp.json();
+
+    if (!resp.ok) {
+      const msg = raw.error?.message || raw.error?.type || `HTTP ${resp.status} ${resp.statusText}`;
+      state.responseData = { error: true, content: msg, raw, latency: elapsed };
+    } else {
+      state.responseData = parseResponse(state.format, raw, elapsed);
+      addHistoryEntry();
+    }
+  } catch (err) {
+    const elapsed = performance.now() - start;
+    if (err.name === 'AbortError') { state.isSending = false; renderSendingUI(); return; }
+
+    let msg = err.message;
+    if (err.name === 'TypeError' && msg.includes('fetch')) {
+      msg = 'CORS or network error: Your endpoint blocked the request.\n\n'
+        + 'The browser cannot call APIs that don\'t allow CORS.\n'
+        + 'Solutions:\n'
+        + '  1. If your endpoint supports it, enable CORS headers\n'
+        + '  2. Install a CORS-unblock browser extension\n'
+        + '  3. Run the endpoint on the same origin (localhost)\n'
+        + '  4. Use a CORS proxy\n\n'
+        + 'Detail: ' + err.message;
+    }
+    state.responseData = { error: true, content: msg, raw: null, latency: elapsed };
+  }
+
+  state.isSending = false;
+  abortController = null;
+  renderSendingUI();
+  renderResponse();
+  renderHistory();
+}
+
+/* ============================================================
+   HISTORY
+   ============================================================ */
+function addHistoryEntry() {
+  if (!state.responseData || state.responseData.error) return;
+  const history = loadHistory();
+  history.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    ts: new Date().toISOString(),
+    format: state.format,
+    endpoint: state.endpoint,
+    model: state.model,
+    request: {
+      systemPrompt: state.systemPrompt,
+      userMessage: state.userMessage,
+      temperature: state.temperature,
+      maxTokens: state.maxTokens,
+      topP: state.topP,
+    },
+    response: {
+      content: state.responseData.content.slice(0, 200),
+      model: state.responseData.model,
+      usageIn: state.responseData.usageIn,
+      usageOut: state.responseData.usageOut,
+      latency: state.responseData.latency,
+    },
+    responseFull: state.responseData,
+  });
+  if (history.length > 50) history.pop();
+  saveHistory(history);
+}
+
+function restoreHistory(id) {
+  const history = loadHistory();
+  const entry = history.find(e => e.id === id);
+  if (!entry) return;
+
+  state.format = entry.format;
+  state.endpoint = entry.endpoint;
+  state.model = entry.model;
+  state.systemPrompt = entry.request.systemPrompt || '';
+  state.userMessage = entry.request.userMessage || '';
+  state.temperature = entry.request.temperature ?? 0.7;
+  state.maxTokens = entry.request.maxTokens ?? 1024;
+  state.topP = entry.request.topP ?? 1.0;
+
+  if (entry.responseFull) {
+    state.responseData = entry.responseFull;
+  } else {
+    state.responseData = { error: true, content: '(stored response unavailable)', raw: null };
+  }
+
+  pushStateToForm();
+  updateFormatUI();
+  renderResponse();
+  persistState();
+}
+
+function deleteHistory(id) {
+  let history = loadHistory();
+  history = history.filter(e => e.id !== id);
+  saveHistory(history);
+  renderHistory();
+}
+
+function clearHistory() {
+  saveHistory([]);
+  renderHistory();
+  toast('History cleared');
+}
+
+/* ============================================================
+   RENDER FUNCTIONS
+   ============================================================ */
+function updateFormatUI() {
+  // Toggle buttons
+  dom.formatBtns().forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.format === state.format);
+  });
+  // App data attr (CSS accent switching)
+  dom.app.dataset.format = state.format;
+  // Key placeholder
+  dom.apiKey.placeholder = state.format === 'openai' ? 'sk-...' : 'sk-ant-...';
+  // Endpoint placeholder
+  dom.endpoint.placeholder = state.format === 'openai'
+    ? 'https://api.openai.com/v1/chat/completions'
+    : 'https://api.anthropic.com/v1/messages';
+  // Model suggestions
+  dom.modelList.innerHTML = MODEL_SUGGESTIONS[state.format]
+    .map(m => `<option value="${m}">`).join('');
+  // Brand icon
+  dom.brandIcon.textContent = state.format === 'openai' ? 'O' : 'A';
+}
+
+function pushStateToForm() {
+  dom.endpoint.value       = state.endpoint;
+  dom.apiKey.value         = state.apiKey;
+  dom.model.value          = state.model;
+  dom.systemPrompt.value   = state.systemPrompt;
+  dom.userMessage.value    = state.userMessage;
+  dom.temperature.value    = state.temperature;
+  dom.tempVal.textContent  = (+state.temperature).toFixed(2);
+  dom.maxTokens.value      = state.maxTokens;
+  dom.topP.value           = state.topP;
+  dom.topPVal.textContent  = (+state.topP).toFixed(2);
+  dom.stopSequences.value  = state.stopSequences;
+}
+
+function renderSendingUI() {
+  dom.sendBtn.disabled = state.isSending;
+  dom.sendBtn.textContent = state.isSending ? 'Sending…' : 'Send';
+  dom.indicator.classList.toggle('active', state.isSending);
+}
+
+function renderResponse() {
+  const data = state.responseData;
+  if (!data) {
+    dom.responseContent.textContent = 'Send a request to see the response here.';
+    dom.responseContent.className = 'response-content placeholder';
+    dom.responseMeta.className = 'response-meta';
+    dom.responseMeta.innerHTML = '';
+    dom.responseJSON.textContent = 'No response yet.';
+    dom.responsePane.classList.remove('has-response', 'has-error');
+    return;
+  }
+
+  dom.responsePane.classList.remove('has-response', 'has-error');
+
+  if (data.error) {
+    dom.responsePane.classList.add('has-error');
+    dom.responseContent.textContent = data.content;
+    dom.responseContent.className = 'response-content error-text';
+    dom.responseMeta.className = 'response-meta';
+    dom.responseMeta.innerHTML = '';
+    dom.responseJSON.textContent = data.raw ? JSON.stringify(data.raw, null, 2) : 'No response data.';
+  } else {
+    dom.responsePane.classList.add('has-response');
+    dom.responseContent.textContent = data.content;
+    dom.responseContent.className = 'response-content';
+    dom.responseMeta.className = 'response-meta visible';
+    dom.responseMeta.innerHTML = `
+      <span class="meta-item"><span class="label">Tokens: </span>${data.usageIn}<span class="accent"> in</span> / ${data.usageOut}<span class="accent"> out</span></span>
+      <span class="meta-item"><span class="label">Model: </span>${data.model}</span>
+      <span class="meta-item"><span class="label">Latency: </span>${(data.latency / 1000).toFixed(2)}s</span>
+      ${data.finish ? `<span class="meta-item"><span class="label">Finish: </span>${data.finish}</span>` : ''}
+    `;
+    dom.responseJSON.textContent = JSON.stringify(data.raw, null, 2);
+  }
+
+  // Reset to formatted tab
+  switchTab('formatted');
+}
+
+function renderHistory() {
+  const history = loadHistory();
+  dom.historyCount.textContent = history.length;
+
+  if (!history.length) {
+    dom.historyStrip.innerHTML = '<span class="history-empty">No requests yet.</span>';
+    return;
+  }
+
+  dom.historyStrip.innerHTML = history.map(e => {
+    const fmtClass = e.format === 'openai' ? 'openai' : 'anthropic';
+    const modelShort = (e.model || '?').length > 18 ? e.model.slice(0, 16) + '…' : (e.model || '?');
+    return `<div class="history-card" data-id="${e.id}">
+      <button class="h-delete" data-id="${e.id}" title="Delete">&times;</button>
+      <div class="h-top">
+        <span class="h-format ${fmtClass}">${e.format}</span>
+        <span class="h-model">${escHtml(modelShort)}</span>
+      </div>
+      <div class="h-preview">${escHtml(e.request?.userMessage?.slice(0, 50) || '')}</div>
+      <div class="h-meta">
+        <span>${e.response?.usageIn ?? '?'}/${e.response?.usageOut ?? '?'}</span>
+        <span>${e.response?.latency ? (e.response.latency / 1000).toFixed(1) + 's' : '?'}</span>
+        <span>${timeAgo(e.ts)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function switchTab(view) {
+  dom.respTabs().forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.getElementById('response-formatted').classList.toggle('active', view === 'formatted');
+  document.getElementById('response-raw').classList.toggle('active', view === 'raw');
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function parseStopSeq(s) {
+  return s.split(',').map(x => x.trim()).filter(Boolean);
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function timeAgo(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'now';
+  if (mins < 60) return mins + 'm';
+  const h = Math.floor(mins / 60);
+  if (h < 24) return h + 'h';
+  return new Date(iso).toLocaleDateString();
+}
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  dom.toastContainer.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+function validateField(el) {
+  el.addEventListener('invalid', () => el.classList.add('field-error'));
+  el.addEventListener('input', () => el.classList.remove('field-error'));
+}
+
+/* ============================================================
+   EVENT BINDING
+   ============================================================ */
+function init() {
+  loadState();
+
+  // Format toggle
+  dom.formatBtns().forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (state.isSending) return;
+      state.format = btn.dataset.format;
+      updateFormatUI();
+      persistState();
+      // Ensure model list reflects current format
+      if (!MODEL_SUGGESTIONS[state.format].includes(state.model)) {
+        state.model = MODEL_SUGGESTIONS[state.format][0] || '';
+        dom.model.value = state.model;
+      }
+    });
+  });
+
+  // Config bar inputs → state
+  dom.endpoint.addEventListener('change', () => {
+    state.endpoint = dom.endpoint.value.trim();
+    persistState();
+  });
+  dom.apiKey.addEventListener('input', () => {
+    state.apiKey = dom.apiKey.value;
+    persistState();
+  });
+  dom.keyToggle.addEventListener('click', () => {
+    const isHidden = dom.apiKey.type === 'password';
+    dom.apiKey.type = isHidden ? 'text' : 'password';
+    dom.keyToggle.textContent = isHidden ? 'Hide' : 'Show';
+  });
+
+  // Request inputs → state
+  dom.model.addEventListener('change', () => { state.model = dom.model.value.trim(); persistState(); });
+  dom.systemPrompt.addEventListener('input', () => { state.systemPrompt = dom.systemPrompt.value; });
+  dom.userMessage.addEventListener('input', () => { state.userMessage = dom.userMessage.value; });
+  dom.temperature.addEventListener('input', () => {
+    state.temperature = +dom.temperature.value;
+    dom.tempVal.textContent = state.temperature.toFixed(2);
+    persistState();
+  });
+  dom.maxTokens.addEventListener('change', () => {
+    state.maxTokens = parseInt(dom.maxTokens.value, 10) || 1024;
+    dom.maxTokens.value = state.maxTokens;
+    persistState();
+  });
+  dom.topP.addEventListener('input', () => {
+    state.topP = +dom.topP.value;
+    dom.topPVal.textContent = state.topP.toFixed(2);
+    persistState();
+  });
+  dom.stopSequences.addEventListener('change', () => {
+    state.stopSequences = dom.stopSequences.value;
+    persistState();
+  });
+
+  // Send
+  dom.sendBtn.addEventListener('click', sendRequest);
+
+  // Keyboard shortcut: Cmd+Enter / Ctrl+Enter to send
+  dom.userMessage.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      sendRequest();
+    }
+  });
+
+  // Clear
+  dom.clearBtn.addEventListener('click', () => {
+    state.systemPrompt = '';
+    state.userMessage = '';
+    state.responseData = null;
+    dom.systemPrompt.value = '';
+    dom.userMessage.value = '';
+    renderResponse();
+  });
+
+  // Response tabs
+  dom.respTabs().forEach(tab => {
+    tab.addEventListener('click', () => switchTab(tab.dataset.view));
+  });
+
+  // Copy JSON
+  dom.copyBtn.addEventListener('click', async () => {
+    const text = dom.responseJSON.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      dom.copyBtn.textContent = 'Copied!';
+      dom.copyBtn.classList.add('copied');
+      setTimeout(() => {
+        dom.copyBtn.textContent = 'Copy JSON';
+        dom.copyBtn.classList.remove('copied');
+      }, 1500);
+    } catch {
+      toast('Failed to copy');
+    }
+  });
+
+  // History: click to restore, delete
+  dom.historyStrip.addEventListener('click', e => {
+    const card = e.target.closest('.history-card');
+    const delBtn = e.target.closest('.h-delete');
+    if (delBtn) { deleteHistory(delBtn.dataset.id); return; }
+    if (card) restoreHistory(card.dataset.id);
+  });
+
+  // History toggle expand
+  dom.historyToggle.addEventListener('click', () => {
+    const expanded = dom.historyPanel.classList.toggle('expanded');
+    dom.historyToggle.textContent = expanded ? 'Hide' : 'Show';
+  });
+  // Click header to toggle too
+  document.querySelector('.history-header')?.addEventListener('click', e => {
+    if (e.target.closest('button')) return;
+    dom.historyPanel.classList.toggle('expanded');
+    dom.historyToggle.textContent = dom.historyPanel.classList.contains('expanded') ? 'Hide' : 'Show';
+  });
+
+  // History clear
+  dom.historyClear.addEventListener('click', clearHistory);
+
+  // Initial render
+  updateFormatUI();
+  pushStateToForm();
+  renderResponse();
+  renderHistory();
+
+  // Validate URL input
+  validateField(dom.endpoint);
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
